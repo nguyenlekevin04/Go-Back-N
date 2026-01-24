@@ -7,6 +7,7 @@ Dieses Projekt implementiert eine verlässliche Dateiübertragung über UDP mitt
 Der Build-Prozess wird über das beigefügte Makefile gesteuert. Folgender Befehl erzeugt die ausführbaren Dateien für den Server und den Client.
 
 > gcc -Wall -Wextra -g -o server server.c serverSy.c error.c logger.c
+
 > gcc -Wall -Wextra -g -o client client.c clientSy.c error.c logger.c
 
 oder mittels dem beigelieferten Makefile:
