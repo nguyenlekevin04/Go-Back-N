@@ -1,4 +1,5 @@
-##RnKs_APL - Go-Back-N UDP File Transfer
+##RnKs_APL - File Transfer
+
 Dieses Projekt implementiert eine verlässliche Dateiübertragung über UDP mittels Go-Back-N ARQ. Es erlaubt die Simulation von Netzwerkfehlern (Paketverlust und ACK-Verlust), um die Robustheit des Protokolls zu testen.
 
 
