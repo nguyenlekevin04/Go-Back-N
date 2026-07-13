@@ -1,59 +1,96 @@
-##RnKs_APL
+# Go-Back-N — A Reliable File Transfer Protocol over UDP
 
-Dieses Projekt implementiert eine verlässliche Dateiübertragung über UDP mittels Go-Back-N ARQ. Es erlaubt die Simulation von Netzwerkfehlern (Paketverlust und ACK-Verlust), um die Robustheit des Protokolls zu testen.
-
-
-#Projekt bauen
-Der Build-Prozess wird über das beigefügte Makefile gesteuert. Folgender Befehl erzeugt die ausführbaren Dateien für den Server und den Client.
-
-> gcc -Wall -Wextra -g -o server server.c serverSy.c error.c logger.c
-
-> gcc -Wall -Wextra -g -o client client.c clientSy.c error.c logger.c
-
-oder mittels dem beigelieferten Makefile:
-
-> make
-
-#Projekt aufräumen
-Zum Entfernen der temporär erstellten Dateien:
-
-> make clean
+Go-Back-N implements reliable file transfer over UDP using the Go-Back-N ARQ (Automatic Repeat reQuest) protocol, written from scratch in C without any frameworks. It supports a sliding window, timeouts with retransmission, and simulated network errors (packet loss and ACK loss) to test the robustness of the protocol. It is built to run on Linux and macOS.
 
 
-##Server starten
-Syntax: ./server -p <port> -f <outfile> [-r <lossReq>] [-a <lossAck>]
+## Quickstart
 
-Parameter: 
--p <port>    : Server-Port (Standardmäßig: 3333) 
--f <outfile> : Ausgabedatei 
--r <lossReq> : Request-Verlustwahrscheinlichkeit (0.0..1.0) 
--a <lossAck> : ACK-Verlustwahrscheinlichkeit (0.0..1.0)
+### Requirements
+- `gcc`
+- `make`
 
-#Beispiele für den Server-Aufruf
-Standardstart (Speichert in output.txt auf Port 3333):
+### Build the project
+```bash
+make
+```
 
-> ./server -f output.txt
+### Start the server
+```bash
+bin/server -f output.txt
+```
 
-Simulation einer unzuverlässigen Verbindung (10% Paketverlust, 5% ACK-Verlust):
+### Start the client
+```bash
+bin/client -f input.txt -w 4
+```
 
-> ./server -f test.txt -r 0.1 -a 0.05
+### Remove build output
+```bash
+make clean
+```
 
 
-##Client starten
-Syntax: ./client -a <server> -p <port> -f <file> -w <window>
+## Examples
 
-Parameter: 
--a <server> : Server-Adresse (Standardmäßig: loopback) 
--p <port>   : Server-Port (Standardmäßig: 3333) 
--f <file>   : Eingabedatei 
--w <window> : Fenstergröße (1..10)
+### Default transfer
+Server listens on the default port (3333) and writes to `output.txt`:
+```bash
+bin/server -f output.txt
+```
+Client sends `input.txt` with a window size of 4:
+```bash
+bin/client -f input.txt -w 4
+```
 
-#Beispiele für den Client-Aufruf
-Senden einer Datei an den lokalen Server mit Fenstergröße 4:
+### Simulating an unreliable connection
+Server drops 10% of requests and 5% of ACKs:
+```bash
+bin/server -f test.txt -r 0.1 -a 0.05
+```
+The client's timeout and retransmission logic recovers the lost packets automatically.
 
-> ./client -f input.txt -w 4
+### Sending to a remote host
+```bash
+bin/client -a 192.168.1.10 -p 8080 -f input.txt -w 8
+```
 
-Senden an eine spezifische IP-Adresse auf Port 8080:
 
-> ./client -a 192.168.1.10 -p 8080 -f input.txt -w 8
+## Architecture
 
+The protocol is built around a simple pipeline on each side:
+
+```
+Client:  input file → app_unit → ARQ window/timers → UDP socket → network
+Server:  network → UDP socket → ARQ request handling → app callbacks → output file
+```
+
+
+## Components
+
+- **client / client.c** — CLI entry point; parses arguments, reads the input file, drives the transfer
+- **client / clientSy.c** — ARQ client logic: connection setup, sliding window, timeouts, retransmission
+- **server / server.c** — CLI entry point; parses arguments, opens the output file, registers app callbacks
+- **server / serverSy.c** — ARQ server logic: request dispatch, cumulative ACKs, loss simulation
+- **common / error.c** — table of protocol error messages
+- **common / logger.c** — writes protocol events to `transfer.log`
+- **common / data.h** — shared protocol structures (`app_unit`, `request`, `answer`) and error codes
+- **common / config.h** — shared configuration constants (ports, buffer sizes, defaults)
+
+
+## Features
+
+- **Sliding window** — configurable window size (1..10 packets)
+- **Timeout & retransmission** — lost packets are automatically resent (Go-Back-N: on timeout, the whole window is resent)
+- **Cumulative ACKs** — a single ACK confirms all packets up to that sequence number
+- **Loss simulation** — independently configurable request-loss and ACK-loss probabilities on the server for testing
+- **Non-blocking sockets** — client and server use non-blocking UDP sockets with timeout-driven polling
+- **Event logging** — every sent/received request and answer is logged to `transfer.log` with sequence numbers and window state
+
+
+## Limitations / possible future improvements
+
+- **Cumulative ACK only** — no selective repeat, so a single lost packet triggers retransmission of the whole window
+- **No congestion control** — the window size is fixed for the whole transfer, not adapted to network conditions
+- **No flow control** — the receiver cannot signal the sender to slow down
+- **Single transfer per server run** — the server handles one client transfer at a time
+- **No automated test suite yet**

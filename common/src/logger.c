@@ -2,7 +2,7 @@
 #include <time.h>
 #include <string.h>
 #include <sys/time.h>
-#include "logger.h"
+#include "../include/logger.h"
 
 static char g_filename[256] = {0};
 

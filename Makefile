@@ -1,16 +1,24 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -g
-LDFLAGS = 
+LDFLAGS =
 
-all: client server
+COMMON_SRC = common/src/error.c common/src/logger.c
 
-client: client.c clientSy.c error.c logger.c
-	$(CC) $(CFLAGS) $(LDFLAGS) -o client client.c clientSy.c error.c logger.c
+CLIENT_SRC = client/src/client.c client/src/clientSy.c $(COMMON_SRC)
+SERVER_SRC = server/src/server.c server/src/serverSy.c $(COMMON_SRC)
 
-server: server.c serverSy.c error.c logger.c
-	$(CC) $(CFLAGS) $(LDFLAGS) -o server server.c serverSy.c error.c logger.c
+all: bin/client bin/server
+
+bin/client: $(CLIENT_SRC) | bin
+	$(CC) $(CFLAGS) $(LDFLAGS) -o bin/client $(CLIENT_SRC)
+
+bin/server: $(SERVER_SRC) | bin
+	$(CC) $(CFLAGS) $(LDFLAGS) -o bin/server $(SERVER_SRC)
+
+bin:
+	mkdir -p bin
 
 clean:
-	rm -f *.o client server *.csv transfer.log
+	rm -rf bin *.csv transfer.log
 
 .PHONY: all clean

@@ -1,4 +1,4 @@
-/* config_example.h - example configuration for Go-Back-N client/server */
+/* config.h - configuration for the Go-Back-N client/server */
 
 #ifndef CONFIG_H_INCLUDED
 #define CONFIG_H_INCLUDED
@@ -6,7 +6,7 @@
 #include <sys/socket.h>
 
 /*
- * Einstellungen für Server & Client
+ * Server & client settings
  */
 
 #define DEFAULT_SERVER       NULL          /* NULL ... will use the loopback interface */

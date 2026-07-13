@@ -1,0 +1,9 @@
+# Build output
+bin/
+*.o
+*.dSYM/
+
+# Runtime / test output
+*.csv
+transfer.log
+output.txt
